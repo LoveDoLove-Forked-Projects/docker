@@ -28,6 +28,8 @@ def check(image,work):
         ('static-collection',['fixture-static'],'fixture-static','ARGS','foo',200),
         ('static-wrong-tag',['fixture-static'],'other','ARGS:foo','foo',403),
         ('case-sensitive-field',['fixture-static'],'fixture-static','ARGS:Foo','foo',403),
+        ('id-exact-field',[],None,'ARGS:foo','foo',200),
+        ('id-case-sensitive-field',[],None,'ARGS:Foo','foo',403),
         ('case-sensitive-tag',['fixture-static'],'FIXTURE-STATIC','ARGS:foo','foo',403),
         ('multiple-tags',['first','fixture-static'],'fixture-static','ARGS:foo','foo',200),
         ('duplicate-exclusion',['fixture-static'],'fixture-static','ARGS:foo','foo',200),
@@ -41,7 +43,7 @@ def check(image,work):
     ]
     servers=[]
     for i,(label,tags,remove,target,field,status)in enumerate(cases):
-        control='ctl:ruleRemoveTargetByTag='+remove+';'+target
+        control=('ctl:ruleRemoveTargetById=600001' if remove is None else 'ctl:ruleRemoveTargetByTag='+remove)+';'+target
         if label=='duplicate-exclusion':control+=','+control
         rules=['SecRuleEngine On','SecRequestBodyAccess On','SecAuditEngine On','SecAuditLogType Serial',
                'SecAuditLogFormat JSON','SecAuditLogParts AHZ','SecAuditLog /var/log/nginx/audit.json',

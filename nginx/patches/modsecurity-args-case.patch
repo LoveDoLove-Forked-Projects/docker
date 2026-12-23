@@ -1,0 +1,48 @@
+--- a/src/rule_with_operator.cc
++++ b/src/rule_with_operator.cc
+@@ -55,2 +55,17 @@
++// Keep runtime argument exclusions scoped to the exact application key.
++// Other collections (notably HTTP headers) retain upstream matching.
++static bool matchesCtlTarget(const std::string &target, const std::string &key) {
++    if (!VariableMonkeyResolution::compCaseless(target, key)) {
++        return false;
++    }
++    if (key.compare(0, 5, "ARGS:") == 0 || key.compare(0, 9, "ARGS_GET:") == 0
++        || key.compare(0, 10, "ARGS_POST:") == 0) {
++        const auto start = key.find(':') + 1;
++        return key.compare(start, std::string::npos, target, start) == 0;
++    }
++    return true;
++}
++
++
+ RuleWithOperator::RuleWithOperator(Operator *op,
+     variables::Variables *_variables,
+@@ -172,5 +187,5 @@
+                 [&, variable, this](const auto &m) -> bool {
+                     return m.first == m_ruleId
+-                        && VariableMonkeyResolution::compCaseless(
++                        && matchesCtlTarget(
+                             m.second, *variable->m_fullName.get());
+                 }) != trans->m_ruleRemoveTargetById.end()) {
+@@ -182,5 +197,5 @@
+                         const auto &m) -> bool {
+                         return containsTag(m.first, trans)
+-                            && VariableMonkeyResolution::compCaseless(
++                            && matchesCtlTarget(
+                                 m.second, *variable->m_fullName.get());
+                     }) != trans->m_ruleRemoveTargetByTag.end()) {
+@@ -267,5 +282,5 @@
+                     [&, v, this](const auto &m) -> bool {
+                         return m.first == m_ruleId
+-                            && VariableMonkeyResolution::compCaseless(
++                            && matchesCtlTarget(
+                                 m.second, v->getKeyWithCollection());
+                     }) != trans->m_ruleRemoveTargetById.end()
+@@ -280,5 +295,5 @@
+                     [&, v, trans, this](const auto &m) -> bool {
+                         return containsTag(m.first, trans)
+-                            && VariableMonkeyResolution::compCaseless(
++                            && matchesCtlTarget(
+                                 m.second, v->getKeyWithCollection());
+                     }) != trans->m_ruleRemoveTargetByTag.end()

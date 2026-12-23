@@ -24,11 +24,15 @@ RUN git init ngx_brotli \
     && git submodule update --init --recursive --depth 1
 
 COPY nginx/patches/modsecurity-target-match-order.patch /usr/src/modsecurity-target-match-order.patch
+COPY nginx/patches/modsecurity-args-case.patch /usr/src/modsecurity-args-case.patch
 COPY nginx/apply-modsecurity-optimization.sh /usr/src/apply-modsecurity-optimization.sh
 RUN git clone --depth 1 -b v${MODSECURITY_VERSION} https://github.com/owasp-modsecurity/ModSecurity.git \
     && cd ModSecurity \
     && sh /usr/src/apply-modsecurity-optimization.sh "${MODSECURITY_VERSION}" \
         /usr/src/modsecurity-target-match-order.patch /usr/src/modsecurity-optimization.json \
+    && if [ "$(git rev-parse HEAD)" = 3e7c72a5da28805b9b39b1f08da86eebe4b48aa1 ]; then \
+        git apply --check /usr/src/modsecurity-args-case.patch && git apply /usr/src/modsecurity-args-case.patch; \
+    fi \
     && git submodule update --init --recursive \
     && ./build.sh \
     && ./configure CXXFLAGS="-include cstdint" \
